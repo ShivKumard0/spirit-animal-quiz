@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spirit Animal Quiz</title>
+  <meta name="description" content="Discover your spirit animal through a beautiful personality quiz." />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ============================================================
+       CSS VARIABLES — our entire color palette in one place
+    ============================================================ */
+    :root {
+      --bg:        #f5eff9;   /* very light lavender — page background */
+      --card:      #ffffff;   /* pure white — card surface             */
+      --light:     #dcc9e8;   /* soft lilac — borders, subtle fills    */
+      --mid:       #b899c7;   /* medium purple — accents, progress     */
+      --dark:      #5c4b63;   /* deep plum — primary text & buttons    */
+      --radius:    20px;
+      --shadow:    0 12px 40px rgba(92,75,99,0.13);
+      --ease:      0.3s cubic-bezier(.4,0,.2,1);
+    }
+
+    /* ============================================================
+       RESET & BASE
+    ============================================================ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 48px 16px 64px;
+    }
+
+    /* ============================================================
+       DECORATIVE BACKGROUND BLOBS (pure CSS, no images)
+    ============================================================ */
+    body::before, body::after {
+      content: '';
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.35;
+      pointer-events: none;
+      z-index: 0;
+    }
+    body::before {
+      width: 420px; height: 420px;
+      background: var(--mid);
+      top: -100px; left: -100px;
+    }
+    body::after {
+      width: 360px; height: 360px;
+      background: var(--light);
+      bottom: -80px; right: -80px;
+    }
+
+    /* ============================================================
+       WRAPPER — keeps content above blobs
+    ============================================================ */
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 620px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* ============================================================
+       HEADER
+    ============================================================ */
+    header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+    .logo-ring {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 72px; height: 72px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--mid), var(--dark));
+      font-size: 2rem;
+      margin-bottom: 16px;
+      box-shadow: 0 6px 24px rgba(92,75,99,0.25);
+    }
+    header h1 {
+      font-size: clamp(1.8rem, 4vw, 2.4rem);
+      font-weight: 800;
+      color: var(--dark);
+      letter-spacing: -0.5px;
+      line-height: 1.2;
+    }
+    header p {
+      margin-top: 10px;
+      color: var(--mid);
+      font-size: 0.95rem;
+      line-height: 1.65;
+    }
+
+    /* ============================================================
+       PROGRESS SECTION
+    ============================================================ */
+    .progress-section {
+      width: 100%;
+      margin-bottom: 20px;
+    }
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .progress-meta span {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--dark);
+      opacity: 0.65;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .progress-track {
+      width: 100%;
+      height: 7px;
+      background: var(--light);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--mid), var(--dark));
+      border-radius: 99px;
+      transition: width var(--ease);
+    }
+
+    /* ============================================================
+       STEP DOTS
+    ============================================================ */
+    .step-dots {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+    .dot-item {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--light);
+      transition: background var(--ease), transform var(--ease), width var(--ease);
+    }
+    .dot-item.active {
+      background: var(--dark);
+      width: 24px;
+      border-radius: 99px;
+    }
+    .dot-item.done {
+      background: var(--mid);
+    }
+
+    /* ============================================================
+       QUIZ CARD
+    ============================================================ */
+    #quiz-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      width: 100%;
+      padding: 36px 36px 28px;
+      border: 1.5px solid rgba(220,201,232,0.6);
+    }
+
+    /* question number tag */
+    .q-tag {
+      display: inline-block;
+      background: linear-gradient(135deg, var(--light), #ead8f4);
+      color: var(--dark);
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      padding: 4px 12px;
+      border-radius: 99px;
+      margin-bottom: 14px;
+    }
+
+    .question-text {
+      font-size: 1.18rem;
+      font-weight: 700;
+      color: var(--dark);
+      line-height: 1.55;
+      margin-bottom: 24px;
+    }
+
+    /* ============================================================
+       OPTIONS
+    ============================================================ */
+    .options { display: flex; flex-direction: column; gap: 10px; }
+
+    /* Hide raw radio */
+    .options input[type="radio"] { display: none; }
+
+    .options label {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: #faf7fd;
+      border: 2px solid var(--light);
+      border-radius: 14px;
+      padding: 13px 18px;
+      cursor: pointer;
+      font-size: 0.93rem;
+      font-weight: 500;
+      color: var(--dark);
+      transition: border-color var(--ease), background var(--ease), transform var(--ease), box-shadow var(--ease);
+      user-select: none;
+    }
+    .options label:hover {
+      border-color: var(--mid);
+      background: #f3eaf9;
+      transform: translateX(4px);
+      box-shadow: 0 4px 16px rgba(184,153,199,0.18);
+    }
+    .options input[type="radio"]:checked + label {
+      border-color: var(--dark);
+      background: linear-gradient(135deg, #f0e6f8, #e8d8f5);
+      font-weight: 600;
+      box-shadow: 0 4px 20px rgba(92,75,99,0.15);
+    }
+
+    /* custom radio ring */
+    .options label .radio-ring {
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      border: 2px solid var(--light);
+      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      transition: border-color var(--ease), background var(--ease);
+    }
+    .options input[type="radio"]:checked + label .radio-ring {
+      border-color: var(--dark);
+      background: var(--dark);
+    }
+    .options input[type="radio"]:checked + label .radio-ring::after {
+      content: '';
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: #fff;
+    }
+
+    /* option emoji/letter badge */
+    .opt-text { flex: 1; }
+
+    /* ============================================================
+       NAV BUTTONS
+    ============================================================ */
+    .nav-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 28px;
+      gap: 12px;
+    }
+    button {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 12px 26px;
+      border: none;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background var(--ease), transform var(--ease), opacity var(--ease), box-shadow var(--ease);
+    }
+    #btn-prev {
+      background: transparent;
+      color: var(--dark);
+      border: 2px solid var(--light);
+    }
+    #btn-prev:hover:not(:disabled) {
+      background: var(--light);
+      transform: translateX(-2px);
+    }
+    #btn-next {
+      background: linear-gradient(135deg, var(--mid), var(--dark));
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(92,75,99,0.28);
+      margin-left: auto;
+    }
+    #btn-next:hover:not(:disabled) {
+      box-shadow: 0 6px 24px rgba(92,75,99,0.38);
+      transform: translateY(-2px);
+    }
+    button:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+      box-shadow: none;
+      transform: none !important;
+    }
+
+    /* ============================================================
+       RESULT CARD
+    ============================================================ */
+    #result-card {
+      display: none;
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      width: 100%;
+      padding: 48px 36px 40px;
+      text-align: center;
+      border: 1.5px solid rgba(220,201,232,0.6);
+      animation: fadeUp 0.5s ease both;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-emoji-ring {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 96px; height: 96px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ead8f4, var(--light));
+      font-size: 3.2rem;
+      margin-bottom: 20px;
+      box-shadow: 0 8px 32px rgba(92,75,99,0.18);
+    }
+    .result-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: var(--mid);
+      margin-bottom: 8px;
+    }
+    #result-name {
+      font-size: 2.4rem;
+      font-weight: 800;
+      color: var(--dark);
+      letter-spacing: -0.5px;
+      margin-bottom: 16px;
+    }
+    #result-desc {
+      font-size: 0.97rem;
+      color: #7a6685;
+      line-height: 1.75;
+      max-width: 420px;
+      margin: 0 auto 24px;
+    }
+    .score-pill {
+      display: inline-block;
+      background: linear-gradient(135deg, var(--light), #ead8f4);
+      color: var(--dark);
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 6px 18px;
+      border-radius: 99px;
+      margin-bottom: 32px;
+    }
+    #btn-retake {
+      background: linear-gradient(135deg, var(--mid), var(--dark));
+      color: #fff;
+      font-size: 0.95rem;
+      padding: 13px 36px;
+      box-shadow: 0 4px 16px rgba(92,75,99,0.28);
+      border-radius: 12px;
+    }
+    #btn-retake:hover {
+      box-shadow: 0 6px 24px rgba(92,75,99,0.38);
+      transform: translateY(-2px);
+    }
+
+    /* ============================================================
+       FOOTER
+    ============================================================ */
+    footer {
+      margin-top: 32px;
+      font-size: 0.78rem;
+      color: var(--mid);
+      opacity: 0.7;
+      text-align: center;
+    }
+
+    /* ============================================================
+       RESPONSIVE
+    ============================================================ */
+    @media (max-width: 500px) {
+      body { padding: 28px 12px 48px; }
+      #quiz-card, #result-card { padding: 24px 20px 20px; }
+      .question-text { font-size: 1.05rem; }
+      #result-name { font-size: 1.9rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="wrapper">
+
+    <!-- ============================================================
+         HEADER
+    ============================================================ -->
+    <header>
+      <div class="logo-ring">🦁</div>
+      <h1>Spirit Animal Quiz</h1>
+      <p>The wild knows you better than you think.<br/>Ready to meet your other self?</p>
+    </header>
+
+    <!-- ============================================================
+         PROGRESS BAR + STEP DOTS
+    ============================================================ -->
+    <div class="progress-section">
+      <div class="progress-meta">
+        <span id="progress-label">Question 1 of 6</span>
+        <span id="progress-pct">0%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-bar-fill"></div>
+      </div>
+    </div>
+
+    <div class="step-dots" id="step-dots">
+      <!-- Dots generated by JS -->
+    </div>
+
+    <!-- ============================================================
+         QUIZ CARD
+    ============================================================ -->
+    <div id="quiz-card">
+      <div id="question-area">
+        <!-- Rendered dynamically by JavaScript -->
+      </div>
+      <div class="nav-row">
+        <button id="btn-prev" disabled>← Back</button>
+        <button id="btn-next">Next →</button>
+      </div>
+    </div>
+
+    <!-- ============================================================
+         RESULT CARD
+    ============================================================ -->
+    <div id="result-card">
+      <div class="result-emoji-ring" id="result-emoji-ring"></div>
+      <div class="result-label">Your Spirit Animal is</div>
+      <div id="result-name"></div>
+      <p id="result-desc"></p>
+
+      <button id="btn-retake">🔄 Retake Quiz</button>
+    </div>
+
+    <footer>✨ A journey of six questions into your wild self</footer>
+
+  </div><!-- /wrapper -->
+
+  <!-- ============================================================
+       JAVASCRIPT — all logic here, no external libraries
+  ============================================================ -->
+  <script>
+
+    // =============================================================
+    // 1. QUESTIONS DATA
+    //    Each option has a label (shown to user) and a value (0-4)
+    //    used to calculate the final score.
+    // =============================================================
+    const questions = [
+      {
+        text: "How do you recharge after a long, tiring day?",
+        options: [
+          { label: "🌲 Alone in nature or a quiet space",      value: 0 },
+          { label: "📖 Reading or learning something new",     value: 1 },
+          { label: "👥 Hanging out with close friends",        value: 2 },
+          { label: "🎵 Music, art, or creative activity",      value: 3 },
+          { label: "🏃 Exercise or physical movement",         value: 4 },
+        ]
+      },
+      {
+        text: "When facing a big problem, your first instinct is to…",
+        options: [
+          { label: "🦁 Take charge and act immediately",          value: 0 },
+          { label: "🦉 Research and plan thoroughly first",       value: 1 },
+          { label: "🐬 Talk it through with someone you trust",   value: 2 },
+          { label: "🦊 Find a clever, creative workaround",       value: 3 },
+          { label: "🐘 Stay patient and wait for the right moment", value: 4 },
+        ]
+      },
+      {
+        text: "Which environment feels most like home to you?",
+        options: [
+          { label: "🏔️ Open mountains or vast plains",   value: 0 },
+          { label: "🌊 The ocean or a flowing river",    value: 1 },
+          { label: "🌳 A dense, lush forest",            value: 2 },
+          { label: "🌅 A quiet hilltop at golden hour",  value: 3 },
+          { label: "🏙️ A vibrant, buzzing city",         value: 4 },
+        ]
+      },
+      {
+        text: "Which word describes your social style best?",
+        options: [
+          { label: "🌟 Leader — people naturally follow you",       value: 0 },
+          { label: "🤫 Observer — you watch before you speak",      value: 1 },
+          { label: "🤝 Connector — you bring people together",      value: 2 },
+          { label: "😄 Entertainer — you love making people laugh", value: 3 },
+          { label: "🛡️ Protector — you look out for others",       value: 4 },
+        ]
+      },
+      {
+        text: "What motivates you the most in life?",
+        options: [
+          { label: "🏆 Achievement and recognition",       value: 0 },
+          { label: "📚 Knowledge and wisdom",              value: 1 },
+          { label: "❤️ Deep relationships and belonging",  value: 2 },
+          { label: "🎨 Self-expression and creativity",   value: 3 },
+          { label: "⚖️ Balance, peace, and stability",    value: 4 },
+        ]
+      },
+      {
+        text: "Choose your ideal weekend activity:",
+        options: [
+          { label: "🧗 Rock climbing or an outdoor adventure", value: 0 },
+          { label: "🔭 Visiting a museum or stargazing",       value: 1 },
+          { label: "☕ A long brunch with good friends",        value: 2 },
+          { label: "🎭 Attending a concert or art show",       value: 3 },
+          { label: "🧘 Yoga, meditation, or a nature walk",    value: 4 },
+        ]
+      },
+    ];
+
+    // =============================================================
+    // 2. SPIRIT ANIMALS — exactly 10, mapped by index (0–9)
+    // =============================================================
+    const animals = [
+      { name: "Lion",     emoji: "🦁", desc: "Bold, confident, and born to lead. You command respect without asking for it and protect those you love with fierce loyalty." },
+      { name: "Owl",      emoji: "🦉", desc: "Wise, perceptive, and deeply thoughtful. You see what others miss and speak only when your words carry real weight." },
+      { name: "Dolphin",  emoji: "🐬", desc: "Playful, empathetic, and socially gifted. You bring joy to every room and understand how others feel before they say a word." },
+      { name: "Wolf",     emoji: "🐺", desc: "Fiercely loyal, intuitive, and deeply connected to your inner compass. You lead by example, not by title." },
+      { name: "Eagle",    emoji: "🦅", desc: "Visionary and free-spirited. You see the big picture long before others do and soar above the noise to chase your highest purpose." },
+      { name: "Elephant", emoji: "🐘", desc: "Patient, wise, and profoundly loyal. You carry the weight of others gracefully and never forget a lesson life has taught you." },
+      { name: "Fox",      emoji: "🦊", desc: "Clever, adaptable, and resourceful. You find creative solutions where others see dead ends and charm everyone with your quick wit." },
+      { name: "Tiger",    emoji: "🐯", desc: "Powerful, passionate, and fiercely independent. You pursue your goals with laser focus and refuse to be tamed by convention." },
+      { name: "Panda",    emoji: "🐼", desc: "Calm, gentle, and deeply peaceful. You bring harmony wherever you go and know how to savour life's simple pleasures." },
+      { name: "Horse",    emoji: "🐴", desc: "Free, spirited, and driven by purpose. You move through life with unstoppable momentum, carrying others forward with your energy." },
+    ];
+
+    // =============================================================
+    // 3. QUIZ STATE — track current question and saved answers
+    // =============================================================
+    let currentIndex = 0;
+    const answers = new Array(questions.length).fill(null);
+
+    // =============================================================
+    // 4. DOM REFERENCES — grab elements once
+    // =============================================================
+    const questionArea  = document.getElementById('question-area');
+    const btnPrev       = document.getElementById('btn-prev');
+    const btnNext       = document.getElementById('btn-next');
+    const quizCard      = document.getElementById('quiz-card');
+    const resultCard    = document.getElementById('result-card');
+    const progressFill  = document.getElementById('progress-bar-fill');
+    const progressLabel = document.getElementById('progress-label');
+    const progressPct   = document.getElementById('progress-pct');
+    const stepDotsEl    = document.getElementById('step-dots');
+    const resultEmoji   = document.getElementById('result-emoji-ring');
+    const resultName    = document.getElementById('result-name');
+    const resultDesc    = document.getElementById('result-desc');
+    const resultScore   = document.getElementById('result-score');
+    const btnRetake     = document.getElementById('btn-retake');
+
+    // =============================================================
+    // 5. BUILD STEP DOTS — one dot per question, generated once
+    // =============================================================
+    function buildDots() {
+      stepDotsEl.innerHTML = '';
+      questions.forEach((_, i) => {
+        const d = document.createElement('div');
+        d.className = 'dot-item';
+        d.id = `dot-${i}`;
+        stepDotsEl.appendChild(d);
+      });
+    }
+
+    // =============================================================
+    // 6. UPDATE STEP DOTS — colour them based on current position
+    // =============================================================
+    function updateDots() {
+      questions.forEach((_, i) => {
+        const d = document.getElementById(`dot-${i}`);
+        d.className = 'dot-item';
+        if (i < currentIndex)  d.classList.add('done');
+        if (i === currentIndex) d.classList.add('active');
+      });
+    }
+
+    // =============================================================
+    // 7. RENDER QUESTION — build HTML for the current question
+    // =============================================================
+    function renderQuestion(index) {
+      const q = questions[index];
+
+      // Build radio options as HTML string
+      let optHTML = '<div class="options">';
+      q.options.forEach((opt, i) => {
+        const id      = `q${index}_opt${i}`;
+        const checked = answers[index] === opt.value ? 'checked' : '';
+        optHTML += `
+          <input type="radio" name="q${index}" id="${id}" value="${opt.value}" ${checked} />
+          <label for="${id}">
+            <span class="radio-ring"></span>
+            <span class="opt-text">${opt.label}</span>
+          </label>`;
+      });
+      optHTML += '</div>';
+
+      // Inject question + options into the DOM
+      questionArea.innerHTML = `
+        <span class="q-tag">Question ${index + 1} of ${questions.length}</span>
+        <div class="question-text">${q.text}</div>
+        ${optHTML}
+      `;
+
+      // Attach change listener to each radio
+      questionArea.querySelectorAll('input[type="radio"]').forEach(radio => {
+        radio.addEventListener('change', () => {
+          answers[index] = parseInt(radio.value, 10); // save numeric value
+          updateNav();
+        });
+      });
+
+      updateNav();
+      updateProgress();
+      updateDots();
+    }
+
+    // =============================================================
+    // 8. UPDATE NAVIGATION BUTTONS
+    // =============================================================
+    function updateNav() {
+      btnPrev.disabled = (currentIndex === 0);
+      btnNext.textContent = (currentIndex === questions.length - 1) ? 'Submit ✨' : 'Next →';
+      btnNext.disabled = (answers[currentIndex] === null);
+    }
+
+    // =============================================================
+    // 9. UPDATE PROGRESS BAR
+    // =============================================================
+    function updateProgress() {
+      const pct = Math.round((currentIndex / questions.length) * 100);
+      progressFill.style.width = pct + '%';
+      progressLabel.textContent = `Question ${currentIndex + 1} of ${questions.length}`;
+      progressPct.textContent   = pct + '%';
+    }
+
+    // =============================================================
+    // 10. BUTTON LISTENERS — Back and Next/Submit
+    // =============================================================
+    btnPrev.addEventListener('click', () => {
+      if (currentIndex > 0) {
+        currentIndex--;
+        renderQuestion(currentIndex);
+      }
+    });
+
+    btnNext.addEventListener('click', () => {
+      if (answers[currentIndex] === null) return; // safety guard
+
+      if (currentIndex < questions.length - 1) {
+        currentIndex++;
+        renderQuestion(currentIndex);
+      } else {
+        showResult(); // last question → show result
+      }
+    });
+
+    // =============================================================
+    // 11. SCORE CALCULATION — deterministic, no randomness
+    //
+    //   STEP A: Add up all answer values  (each is 0, 1, 2, 3, or 4)
+    //           Min possible = 0 × 6 = 0
+    //           Max possible = 4 × 6 = 24
+    //
+    //   STEP B: resultIndex = totalScore % 10
+    //           Maps any score 0-24 to exactly one of 10 animals (0-9)
+    //           Same answers → same score → same animal. Always.
+    // =============================================================
+    function calculateResult() {
+      let totalScore = 0;
+      answers.forEach(val => { totalScore += val; }); // STEP A
+      const resultIndex = totalScore % 10;             // STEP B
+      return { totalScore, resultIndex };
+    }
+
+    // =============================================================
+    // 12. SHOW RESULT — hide quiz, reveal result card
+    // =============================================================
+    function showResult() {
+      const { totalScore, resultIndex } = calculateResult();
+      const animal = animals[resultIndex];
+
+      resultEmoji.textContent   = animal.emoji;
+      resultName.textContent    = animal.name;
+      resultDesc.textContent    = animal.desc;
+      // Score and index are used internally only — not shown to the user
+
+      // Progress to 100%
+      progressFill.style.width  = '100%';
+      progressLabel.textContent = 'Complete!';
+      progressPct.textContent   = '100%';
+      updateDots();
+
+      quizCard.style.display   = 'none';
+      resultCard.style.display = 'block';
+    }
+
+    // =============================================================
+    // 13. RETAKE — reset everything and go back to question 1
+    // =============================================================
+    btnRetake.addEventListener('click', () => {
+      answers.fill(null);
+      currentIndex = 0;
+      quizCard.style.display   = 'block';
+      resultCard.style.display = 'none';
+      renderQuestion(0);
+    });
+
+    // =============================================================
+    // 14. INIT — build dots and show question 1
+    // =============================================================
+    buildDots();
+    renderQuestion(0);
+
+  </script>
+</body>
+</html>
